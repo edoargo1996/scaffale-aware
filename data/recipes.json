@@ -1,0 +1,27 @@
+[
+  {
+    "title": "Pasta al tonno veloce",
+    "ingredients": ["pasta", "tonno", "olio"],
+    "instructions": "Cuoci la pasta. Unisci tonno sgocciolato, olio e un po' di acqua di cottura."
+  },
+  {
+    "title": "Riso e fagioli",
+    "ingredients": ["riso", "fagioli", "olio"],
+    "instructions": "Cuoci il riso e aggiungi fagioli saltati in padella con olio."
+  },
+  {
+    "title": "Pancake semplici",
+    "ingredients": ["farina", "latte", "uova"],
+    "instructions": "Mescola farina, latte e uova. Cuoci in padella antiaderente."
+  },
+  {
+    "title": "Shakshuka rapida",
+    "ingredients": ["uova", "passata", "olio"],
+    "instructions": "Scalda passata con olio, rompi le uova dentro e cuoci coperto."
+  },
+  {
+    "title": "Biscotti al cucchiaio",
+    "ingredients": ["farina", "uova", "biscotti"],
+    "instructions": "Sbriciola biscotti, unisci farina e uova per impasto morbido, cuoci in forno."
+  }
+]

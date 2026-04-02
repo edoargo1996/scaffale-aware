@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scaffale Aware</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Scaffale Aware 🥫</h1>
+      <p>Inquadra la dispensa oppure inserisci i prodotti manualmente.</p>
+
+      <div id="camera-ui">
+        <video id="video" autoplay playsinline></video>
+        <canvas id="canvas"></canvas>
+        <div id="camera-actions">
+          <button type="button" id="btn-start-cam">📷 Scatta foto</button>
+          <button type="button" id="btn-capture" style="display:none;">📸 Acquisisci</button>
+          <button type="button" id="btn-cancel" style="display:none;">✕ Annulla</button>
+        </div>
+        <img id="preview" style="display:none; max-width:100%; border-radius:8px;" />
+        <p id="cam-status"></p>
+      </div>
+
+      <form id="analyze-form">
+        <input type="file" id="image-file" name="image" accept="image/*" style="display:none;" />
+        <input type="hidden" id="image-base64" name="image_base64" />
+
+        <label>...oppure inserisci manualmente:
+          <textarea name="raw_text" rows="5" placeholder="es. Pasta Barilla scade 02/04/2026&#10;Tonno pinna gialla 01/04/2026"></textarea>
+        </label>
+        <button type="submit">Analizza</button>
+      </form>
+
+      <section>
+        <h2>Risultati</h2>
+        <pre id="output">Nessun risultato ancora.</pre>
+      </section>
+    </main>
+
+    <script>
+      const video = document.getElementById('video');
+      const canvas = document.getElementById('canvas');
+      const preview = document.getElementById('preview');
+      const imageFile = document.getElementById('image-file');
+      const imageBase64 = document.getElementById('image-base64');
+      const btnStart = document.getElementById('btn-start-cam');
+      const btnCapture = document.getElementById('btn-capture');
+      const btnCancel = document.getElementById('btn-cancel');
+      const camStatus = document.getElementById('cam-status');
+      const form = document.getElementById('analyze-form');
+      const output = document.getElementById('output');
+
+      let stream = null;
+
+      // ── Start camera ──
+      btnStart.addEventListener('click', async () => {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          video.srcObject = stream;
+          video.style.display = 'block';
+          btnStart.style.display = 'none';
+          btnCapture.style.display = 'inline-block';
+          btnCancel.style.display = 'inline-block';
+          camStatus.textContent = 'Inquadrala e clicca "Acquisisci"';
+        } catch (err) {
+          camStatus.textContent = '❌ Camera non disponibile: ' + err.message;
+        }
+      });
+
+      // ── Capture frame ──
+      btnCapture.addEventListener('click', () => {
+        if (!stream) return;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        preview.src = dataUrl;
+        preview.style.display = 'block';
+        video.style.display = 'none';
+        imageBase64.value = dataUrl;
+        camStatus.textContent = '✅ Foto acquisita!';
+        stopCamera();
+        btnCapture.style.display = 'none';
+        btnCancel.style.display = 'none';
+      });
+
+      // ── Cancel ──
+      btnCancel.addEventListener('click', () => {
+        stopCamera();
+        preview.style.display = 'none';
+        video.style.display = 'none';
+        imageFile.value = '';
+        imageBase64.value = '';
+        btnStart.style.display = 'inline-block';
+        btnCapture.style.display = 'none';
+        btnCancel.style.display = 'none';
+        camStatus.textContent = '';
+      });
+
+      function stopCamera() {
+        if (stream) {
+          stream.getTracks().forEach(t => t.stop());
+          stream = null;
+        }
+      }
+
+      // ── Submit — support both file and base64 ──
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        output.textContent = 'Analisi in corso...';
+
+        const fd = new FormData();
+        const text = form.raw_text.value;
+
+        // If we have a base64 image, send as base64 (backend decodes)
+        if (imageBase64.value) {
+          fd.append('image_base64', imageBase64.value);
+        } else if (imageFile.files[0]) {
+          fd.append('image', imageFile.files[0]);
+        }
+
+        if (text.trim()) {
+          fd.append('raw_text', text);
+        }
+
+        const res = await fetch('/api/analyze', { method: 'POST', body: fd });
+        const data = await res.json();
+        output.textContent = JSON.stringify(data, null, 2);
+      });
+    </script>
+  </body>
+</html>
